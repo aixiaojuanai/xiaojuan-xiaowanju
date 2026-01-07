@@ -9,6 +9,9 @@ const store = {
 const state = {
   mode: "custom",
   customOptions: [],
+  inputHistory: [],
+  currentUser: "游客",
+  users: [],
   libraryFilters: { cuisines: new Set(), methods: new Set() },
   history: [],
   spinning: false,
@@ -38,8 +41,20 @@ const el = {
   overlayClose: qs("#btn-close-overlay"),
   btnHelp: qs("#btn-help"),
   help: qs("#help-overlay"),
-  helpClose: qs("#btn-close-help")
+  helpClose: qs("#btn-close-help"),
+  currentUserLabel: qs("#current-user"),
+  btnLogin: qs("#btn-login"),
+  loginOverlay: qs("#login-overlay"),
+  loginUsername: qs("#login-username"),
+  loginUserlist: qs("#login-userlist"),
+  btnLoginConfirm: qs("#btn-login-confirm"),
+  btnLogout: qs("#btn-logout"),
+  btnCloseLogin: qs("#btn-close-login")
 };
+function getUserKey(suffix) {
+  const u = state.currentUser || "游客";
+  return `wheel_${u}_${suffix}`;
+}
 const library = (() => {
   const data = [
     { cuisine: "中餐", items: [
@@ -114,16 +129,30 @@ const library = (() => {
   return { cuisines, methods, filter, randomMix };
 })();
 function init() {
-  const co = store.get("wheel_custom_options", []);
-  state.customOptions = Array.isArray(co) ? co : [];
-  const hi = store.get("wheel_history", []);
-  state.history = Array.isArray(hi) ? hi : [];
+  const u = store.get("wheel_current_user", "游客");
+  state.currentUser = typeof u === "string" && u.trim() ? u : "游客";
+  const users = store.get("wheel_users", []);
+  state.users = Array.isArray(users) ? users : [];
+  const co = store.get(getUserKey("custom_options"), []);
+  const oldCo = store.get("wheel_custom_options", []);
+  state.customOptions = Array.isArray(co) ? co : (Array.isArray(oldCo) ? oldCo : []);
+  store.set(getUserKey("custom_options"), state.customOptions);
+  const hi = store.get(getUserKey("history"), []);
+  const oldHi = store.get("wheel_history", []);
+  state.history = Array.isArray(hi) ? hi : (Array.isArray(oldHi) ? oldHi : []);
+  store.set(getUserKey("history"), state.history);
+  const ih = store.get(getUserKey("input_history"), []);
+  const oldIh = store.get("wheel_input_history", []);
+  state.inputHistory = Array.isArray(ih) ? ih : (Array.isArray(oldIh) ? oldIh : []);
+  store.set(getUserKey("input_history"), state.inputHistory);
   bindEvents();
   renderMode();
   renderCustom();
+  renderInputHistory();
   renderFilters();
   renderLibrary();
   renderHistory();
+  updateCurrentUserUI();
   resizeCanvas();
   drawWheel(getCurrentOptions(), state.angle);
 }
@@ -134,9 +163,11 @@ function bindEvents() {
     const v = el.inputCustom.value.trim();
     if (!v) return;
     state.customOptions.push(v);
-    store.set("wheel_custom_options", state.customOptions);
+    store.set(getUserKey("custom_options"), state.customOptions);
+    addToInputHistory(v);
     el.inputCustom.value = "";
     renderCustom();
+    renderInputHistory();
     drawWheel(getCurrentOptions(), state.angle);
   });
   el.inputCustom.addEventListener("keydown", e => { if (e.key === "Enter") el.btnAddCustom.click(); });
@@ -153,6 +184,94 @@ function bindEvents() {
   el.btnHelp.addEventListener("click", () => el.help.classList.remove("hidden"));
   el.helpClose.addEventListener("click", () => el.help.classList.add("hidden"));
   window.addEventListener("resize", () => { resizeCanvas(); drawWheel(getCurrentOptions(), state.angle); });
+  if (el.btnLogin) el.btnLogin.addEventListener("click", () => {
+    el.loginOverlay.classList.remove("hidden");
+    renderLoginUserlist();
+    el.loginUsername.value = state.currentUser || "";
+  });
+  if (el.btnCloseLogin) el.btnCloseLogin.addEventListener("click", () => el.loginOverlay.classList.add("hidden"));
+  if (el.btnLoginConfirm) el.btnLoginConfirm.addEventListener("click", () => {
+    const name = (el.loginUsername.value || "").trim();
+    if (!name) return;
+    state.currentUser = name;
+    store.set("wheel_current_user", state.currentUser);
+    if (!state.users.includes(name)) {
+      state.users.unshift(name);
+      store.set("wheel_users", state.users.slice(0, 50));
+    }
+    loadUserData();
+    renderLoginUserlist();
+    updateCurrentUserUI();
+    el.loginOverlay.classList.add("hidden");
+  });
+  if (el.btnLogout) el.btnLogout.addEventListener("click", () => {
+    state.currentUser = "游客";
+    store.set("wheel_current_user", state.currentUser);
+    loadUserData();
+    updateCurrentUserUI();
+    el.loginOverlay.classList.add("hidden");
+  });
+}
+function renderLoginUserlist() {
+  if (!el.loginUserlist) return;
+  el.loginUserlist.innerHTML = "";
+  state.users.forEach(u => {
+    const o = document.createElement("option");
+    o.value = u;
+    el.loginUserlist.appendChild(o);
+  });
+}
+function updateCurrentUserUI() {
+  if (el.currentUserLabel) el.currentUserLabel.textContent = state.currentUser || "游客";
+}
+function loadUserData() {
+  const co = store.get(getUserKey("custom_options"), []);
+  state.customOptions = Array.isArray(co) ? co : [];
+  const hi = store.get(getUserKey("history"), []);
+  state.history = Array.isArray(hi) ? hi : [];
+  const ih = store.get(getUserKey("input_history"), []);
+  state.inputHistory = Array.isArray(ih) ? ih : [];
+  renderCustom();
+  renderInputHistory();
+  renderHistory();
+  drawWheel(getCurrentOptions(), state.angle);
+}
+function addToInputHistory(name) {
+  const s = name.trim();
+  if (!s) return;
+  const exists = state.inputHistory.some(x => x.toLowerCase() === s.toLowerCase());
+  if (!exists) {
+    state.inputHistory.unshift(s);
+    if (state.inputHistory.length > 200) state.inputHistory.length = 200;
+    store.set(getUserKey("input_history"), state.inputHistory);
+  }
+}
+function renderInputHistory() {
+  const dl = document.getElementById("input-history");
+  if (dl) {
+    dl.innerHTML = "";
+    state.inputHistory.forEach(opt => {
+      const o = document.createElement("option");
+      o.value = opt;
+      dl.appendChild(o);
+    });
+  }
+  const wrap = document.getElementById("history-suggestions");
+  if (wrap) {
+    wrap.innerHTML = "";
+    state.inputHistory.slice(0, 24).forEach(opt => {
+      const b = document.createElement("button");
+      b.className = "chip";
+      b.textContent = opt;
+      b.addEventListener("click", () => {
+        state.customOptions.push(opt);
+        store.set("wheel_custom_options", state.customOptions);
+        renderCustom();
+        drawWheel(getCurrentOptions(), state.angle);
+      });
+      wrap.appendChild(b);
+    });
+  }
 }
 function renderMode() {
   const isCustom = state.mode === "custom";
@@ -193,7 +312,7 @@ function renderCustom() {
     btnDel.textContent = "删除";
     btnDel.addEventListener("click", () => {
       state.customOptions.splice(idx, 1);
-      store.set("wheel_custom_options", state.customOptions);
+      store.set(getUserKey("custom_options"), state.customOptions);
       renderCustom();
       drawWheel(getCurrentOptions(), state.angle);
     });
@@ -204,7 +323,7 @@ function renderCustom() {
       const t = state.customOptions[idx - 1];
       state.customOptions[idx - 1] = state.customOptions[idx];
       state.customOptions[idx] = t;
-      store.set("wheel_custom_options", state.customOptions);
+      store.set(getUserKey("custom_options"), state.customOptions);
       renderCustom();
       drawWheel(getCurrentOptions(), state.angle);
     });
@@ -215,7 +334,7 @@ function renderCustom() {
       const t = state.customOptions[idx + 1];
       state.customOptions[idx + 1] = state.customOptions[idx];
       state.customOptions[idx] = t;
-      store.set("wheel_custom_options", state.customOptions);
+      store.set(getUserKey("custom_options"), state.customOptions);
       renderCustom();
       drawWheel(getCurrentOptions(), state.angle);
     });
@@ -285,7 +404,17 @@ function renderHistory() {
     const time = document.createElement("div");
     const d = new Date(h.ts);
     time.textContent = d.toLocaleString();
-    li.append(title, time);
+    const actions = document.createElement("div");
+    actions.className = "option-actions";
+    const btnRespin = document.createElement("button");
+    btnRespin.textContent = "重抽此组";
+    btnRespin.addEventListener("click", () => {
+      if (Array.isArray(h.options) && h.options.length >= 2) {
+        spinWithOptions(h.options);
+      }
+    });
+    actions.append(btnRespin);
+    li.append(title, time, actions);
     el.listHistory.append(li);
   });
 }
@@ -296,6 +425,7 @@ function getCurrentOptions() {
   return [];
 }
 function drawWheel(options, angle) {
+  options = Array.isArray(options) ? options : [];
   const n = options.length || 1;
   const ctx = el.canvas.getContext("2d");
   const dpr = window.devicePixelRatio || 1;
@@ -320,7 +450,7 @@ function drawWheel(options, angle) {
     ctx.textAlign = "right";
     ctx.fillStyle = "#0f1216";
     ctx.font = "14px system-ui, sans-serif";
-    const label = options[i];
+    const label = typeof options[i] === "string" ? options[i] : (options[i] ? String(options[i]) : "");
     ctx.fillText(label.length > 16 ? label.slice(0, 16) + "…" : label, r - 10, 6);
     ctx.restore();
   }
@@ -372,12 +502,46 @@ function spin() {
     } else {
       state.spinning = false;
       const name = options[targetIndex];
-      state.history.push({ ts: Date.now(), name, mode: state.mode === "custom" ? "自定义" : "美食库" });
-      store.set("wheel_history", state.history);
+      state.history.push({ ts: Date.now(), name, mode: state.mode === "custom" ? "自定义" : "美食库", options: options.slice() });
+      store.set(getUserKey("history"), state.history);
       renderHistory();
       el.overlayText.textContent = name;
       el.overlay.classList.remove("hidden");
       state.optionsCache = options;
+    }
+  }
+  requestAnimationFrame(step);
+}
+function spinWithOptions(options) {
+  if (state.spinning) return;
+  if (!Array.isArray(options) || options.length < 2) return;
+  const n = options.length;
+  const seg = Math.PI * 2 / n;
+  const base = state.angle;
+  const targetIndex = Math.floor(Math.random() * n);
+  const center = targetIndex * seg + seg / 2;
+  const deltaCore = normalizeAngle(-Math.PI / 2 - center - base);
+  const speedVal = parseInt(el.speed.value, 10);
+  const rot = 2 + Math.floor((speedVal - 1) * (8 / 9));
+  const totalDelta = rot * Math.PI * 2 + deltaCore;
+  const durationSec = parseInt(el.duration.value, 10);
+  const start = performance.now();
+  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+  function step(now) {
+    const t = Math.min(1, (now - start) / (durationSec * 1000));
+    const k = easeOutCubic(t);
+    state.angle = base + totalDelta * k;
+    drawWheel(options, state.angle);
+    if (t < 1) {
+      requestAnimationFrame(step);
+    } else {
+      state.spinning = false;
+      const name = options[targetIndex];
+      state.history.push({ ts: Date.now(), name, mode: "快照重抽", options: options.slice() });
+      store.set(getUserKey("history"), state.history);
+      renderHistory();
+      el.overlayText.textContent = name;
+      el.overlay.classList.remove("hidden");
     }
   }
   requestAnimationFrame(step);

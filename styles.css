@@ -49,6 +49,8 @@ body {
   border-radius: 8px;
   cursor: pointer;
 }
+.user-area { display: flex; align-items: center; gap: 8px; }
+.user-label { color: var(--muted); }
 .app-main {
   display: grid;
   grid-template-columns: 1.1fr 1fr 1fr;
@@ -96,6 +98,7 @@ button.primary {
   font-size: 12px;
   margin: 6px 0 12px 0;
 }
+.chips + .hint { margin-top: 8px; }
 .options-list {
   list-style: none;
   padding: 0;

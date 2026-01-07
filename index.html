@@ -13,7 +13,11 @@
     <button id="btn-mode-custom" class="tab active">自定义模式</button>
     <button id="btn-mode-library" class="tab">内置美食库模式</button>
   </nav>
-  <button id="btn-help" class="help">使用说明</button>
+  <div class="user-area">
+    <span class="user-label">当前用户：</span><span id="current-user">游客</span>
+    <button id="btn-login" class="help">登录</button>
+    <button id="btn-help" class="help">使用说明</button>
+  </div>
 </header>
 
 <main class="app-main">
@@ -21,9 +25,12 @@
     <div id="panel-custom" class="panel-body">
       <h2>自定义选项</h2>
       <div class="form-row">
-        <input id="input-custom" type="text" placeholder="输入美食名称">
+        <input id="input-custom" type="text" placeholder="输入美食名称" list="input-history">
         <button id="btn-add-custom">添加</button>
       </div>
+      <datalist id="input-history"></datalist>
+      <div class="hint">历史选项（点击快速添加）：</div>
+      <div id="history-suggestions" class="chips"></div>
       <div class="hint">至少添加2个选项以启用转盘</div>
       <ul id="list-custom" class="options-list"></ul>
     </div>
@@ -87,11 +94,25 @@
       <li>在美食库模式中按菜系与烹饪方式筛选，或使用随机全选混合抽取。</li>
       <li>通过转速与时长调节转盘体验，抽取结果会自动保存到历史记录。</li>
       <li>使用分享按钮将结果发送至社交平台或复制到剪贴板。</li>
+      <li>登录后将历史与自定义选项按用户保存，支持重抽快照。</li>
     </ul>
     <button id="btn-close-help">我知道了</button>
   </div>
 </div>
 
+<div id="login-overlay" class="overlay hidden">
+  <div class="overlay-content">
+    <h3>登录</h3>
+    <label for="login-username">用户名</label>
+    <input id="login-username" type="text" placeholder="输入用户名" list="login-userlist">
+    <datalist id="login-userlist"></datalist>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button id="btn-login-confirm" class="primary">登录</button>
+      <button id="btn-logout">退出登录</button>
+      <button id="btn-close-login">关闭</button>
+    </div>
+  </div>
+</div>
 <script src="script.js"></script>
 </body>
 </html>
