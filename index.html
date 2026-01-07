@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>外卖美食大转盘</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="app-header">
+  <div class="brand">外卖美食大转盘</div>
+  <nav class="mode-switch">
+    <button id="btn-mode-custom" class="tab active">自定义模式</button>
+    <button id="btn-mode-library" class="tab">内置美食库模式</button>
+  </nav>
+  <button id="btn-help" class="help">使用说明</button>
+</header>
+
+<main class="app-main">
+  <section class="panel panel-left">
+    <div id="panel-custom" class="panel-body">
+      <h2>自定义选项</h2>
+      <div class="form-row">
+        <input id="input-custom" type="text" placeholder="输入美食名称">
+        <button id="btn-add-custom">添加</button>
+      </div>
+      <div class="hint">至少添加2个选项以启用转盘</div>
+      <ul id="list-custom" class="options-list"></ul>
+    </div>
+
+    <div id="panel-library" class="panel-body hidden">
+      <h2>内置美食库</h2>
+      <div class="filters">
+        <div class="filter-group">
+          <label>菜系</label>
+          <div id="filter-cuisines" class="chips"></div>
+        </div>
+        <div class="filter-group">
+          <label>烹饪方式</label>
+          <div id="filter-methods" class="chips"></div>
+        </div>
+        <div class="filter-actions">
+          <button id="btn-random-mix">随机全选</button>
+        </div>
+      </div>
+      <div class="hint">根据筛选结果生成当前抽取池</div>
+      <ul id="list-library" class="options-list"></ul>
+    </div>
+  </section>
+
+  <section class="panel panel-center">
+    <canvas id="wheel-canvas" width="420" height="420"></canvas>
+    <div class="controls">
+      <div class="control">
+        <label for="speed-range">转速</label>
+        <input id="speed-range" type="range" min="1" max="10" value="5">
+      </div>
+      <div class="control">
+        <label for="duration-range">时长</label>
+        <input id="duration-range" type="range" min="2" max="10" value="5">
+      </div>
+      <button id="btn-spin" class="primary">开始抽取</button>
+    </div>
+  </section>
+
+  <section class="panel panel-right">
+    <h2>历史记录</h2>
+    <ul id="list-history" class="history-list"></ul>
+    <div class="share">
+      <button id="btn-share">分享结果</button>
+    </div>
+  </section>
+</main>
+
+<div id="result-overlay" class="overlay hidden">
+  <div class="overlay-content">
+    <div id="overlay-result" class="result-text"></div>
+    <button id="btn-close-overlay">关闭</button>
+  </div>
+</div>
+
+<div id="help-overlay" class="overlay hidden">
+  <div class="overlay-content help-content">
+    <h3>使用说明</h3>
+    <ul class="help-list">
+      <li>在自定义模式中添加、编辑、删除和排序美食选项，至少2项后可抽取。</li>
+      <li>在美食库模式中按菜系与烹饪方式筛选，或使用随机全选混合抽取。</li>
+      <li>通过转速与时长调节转盘体验，抽取结果会自动保存到历史记录。</li>
+      <li>使用分享按钮将结果发送至社交平台或复制到剪贴板。</li>
+    </ul>
+    <button id="btn-close-help">我知道了</button>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
